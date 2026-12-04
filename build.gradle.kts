@@ -13,7 +13,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:26.3.build.265-stable")
+    compileOnly("io.papermc.paper:paper-api:26.3.build.272-stable")
 }
 
 tasks.compileJava {
