@@ -1,27 +1,15 @@
 plugins {
-    java
+    alias(libs.plugins.paperPlugin)
 }
-
-java.toolchain.languageVersion.set(JavaLanguageVersion.of(25))
 
 group = "net.okocraft"
 version = "1.0.0"
 
 repositories {
     mavenCentral()
-    maven("https://repo.papermc.io/repository/maven-public/")
 }
 
-dependencies {
-    compileOnly("io.papermc.paper:paper-api:26.3.build.273-stable")
-}
-
-tasks.compileJava {
-    options.release.set(25)
-}
-
-tasks.processResources {
-    filesMatching(listOf("plugin.yml")) {
-        expand("projectVersion" to version)
-    }
+paperPlugin {
+    paper(libs.paper.api)
+    jarName = "noeasyplace-${project.version}"
 }
