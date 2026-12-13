@@ -1,12 +1,11 @@
 package net.okocraft.noeasyplace;
 
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Fluid;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
-import org.bukkit.block.data.Waterlogged;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
@@ -16,10 +15,14 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 class PlayerListener implements Listener {
 
-    private static final Component ERROR_MESSAGE = Component.text("easyplacemodeでのブロック設置は利用できません。", NamedTextColor.RED);
+    // The break and the placement packets of one client action arrive within a tick or two of each
+    // other; this only tolerates that. It is wall-clock time on purpose: the server tick counter is
+    // per region on Folia and cannot be read outside a ticking region.
+    private static final long BREAK_GRACE_NANOS = TimeUnit.MILLISECONDS.toNanos(30L);
 
     private final Map<UUID, BreakHistory> broken = new ConcurrentHashMap<>();
 
@@ -28,11 +31,12 @@ class PlayerListener implements Listener {
         broken.remove(event.getPlayer().getUniqueId());
     }
 
-    @EventHandler
+    // MONITOR: record only breaks that really happened, whatever priority another plugin cancels at.
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     private void onBlockBreak(@NotNull BlockBreakEvent event) {
         broken.put(
                 event.getPlayer().getUniqueId(),
-                new BreakHistory(System.currentTimeMillis(), event.getBlock().getLocation())
+                new BreakHistory(System.nanoTime(), event.getBlock().getLocation())
         );
     }
 
@@ -58,26 +62,33 @@ class PlayerListener implements Listener {
             }
             case LILY_PAD -> {
                 Block downBlock = event.getBlock().getRelative(BlockFace.DOWN);
-                if (downBlock.getType() == Material.WATER || downBlock.getType() == Material.ICE) {
-                    return;
-                } else if (downBlock.getBlockData() instanceof Waterlogged waterlogged && waterlogged.isWaterlogged()) {
+                if (isWaterSource(downBlock) || isIce(downBlock)) {
                     return;
                 }
             }
             case FROGSPAWN -> {
-                Block downBlock = event.getBlock().getRelative(BlockFace.DOWN);
-                if (downBlock.getType() == Material.WATER) {
+                if (isWaterSource(event.getBlock().getRelative(BlockFace.DOWN))) {
                     return;
                 }
             }
         }
 
         BreakHistory bh = broken.get(event.getPlayer().getUniqueId());
-        if (bh != null && bh.checkLocation(event.getBlock().getLocation()) && bh.time + 30L > System.currentTimeMillis()) {
+        if (bh != null && bh.checkLocation(event.getBlock().getLocation()) && System.nanoTime() - bh.nanoTime < BREAK_GRACE_NANOS) {
             return;
         }
 
         event.setCancelled(true);
-        event.getPlayer().sendMessage(ERROR_MESSAGE);
+        event.getPlayer().sendMessage(Messages.EASYPLACE_UNAVAILABLE);
+    }
+
+    // Vanilla LilyPadBlock / FrogspawnBlock#mayPlaceOn: the fluid below must be a water source;
+    // the lily pad also accepts ice and frosted ice. The fluid above is the (air) block being placed.
+    private static boolean isWaterSource(@NotNull Block support) {
+        return support.getWorld().getFluidData(support.getLocation()).getFluidType() == Fluid.WATER;
+    }
+
+    private static boolean isIce(@NotNull Block support) {
+        return support.getType() == Material.ICE || support.getType() == Material.FROSTED_ICE;
     }
 }

@@ -1,8 +1,16 @@
 import { scenario } from "@okocraft/paper-e2e";
-import { EASYPLACE_MESSAGE, FLOOR_Y, PLACE_WINDOW_MS, around, click, countAt } from "./support.ts";
+import {
+  ALICE,
+  EASYPLACE_MESSAGE,
+  FLOOR_Y,
+  PLACE_WINDOW_MS,
+  around,
+  click,
+  countAt,
+} from "./support.ts";
 
-/** The plugin's grace after a break is 30 ms; this is far longer, so a click after it is out of the grace. */
-const GRACE_EXPIRED_MS = 1_500;
+/** The grace after a break is 30 ms; a click 1 s later is far outside it even on a slow runner. */
+const GRACE_EXPIRED_MS = 1_000;
 
 /** How long the bot gets to see the `/gamemode creative` it needs for an instant break. */
 const GAMEMODE_TIMEOUT_MS = 3_000;
@@ -10,7 +18,7 @@ const GAMEMODE_TIMEOUT_MS = 3_000;
 export default scenario({
   id: "BT-005",
   title: "A placement right after the player broke that block is allowed",
-  bots: ["Alice"],
+  bots: [ALICE],
   async run(env, t) {
     const alice = env.bot("Alice");
     const at = around(alice);

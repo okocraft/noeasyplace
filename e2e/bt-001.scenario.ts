@@ -1,12 +1,12 @@
 import { scenario } from "@okocraft/paper-e2e";
-import { EASYPLACE_MESSAGE, FLOOR_Y, PLACE_WINDOW_MS, around, click } from "./support.ts";
+import { ALICE, EASYPLACE_MESSAGE, FLOOR_Y, PLACE_WINDOW_MS, around, click } from "./support.ts";
 
 const STONES = 10;
 
 export default scenario({
   id: "BT-001",
   title: "An easyplace click is cancelled, a normal placement is not",
-  bots: ["Alice"],
+  bots: [ALICE],
   async run(env, t) {
     const alice = env.bot("Alice");
     const at = around(alice);

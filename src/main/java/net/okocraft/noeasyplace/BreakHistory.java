@@ -4,14 +4,14 @@ import org.bukkit.Location;
 import org.bukkit.World;
 
 class BreakHistory {
-    public final long time;
+    public final long nanoTime;
     public final String world;
     public final int x;
     public final int y;
     public final int z;
 
-    BreakHistory(long time, Location loc) {
-        this.time = time;
+    BreakHistory(long nanoTime, Location loc) {
+        this.nanoTime = nanoTime;
         this.world = loc.getWorld().getName();
         this.x = loc.getBlockX();
         this.y = loc.getBlockY();

@@ -13,3 +13,7 @@ paperPlugin {
     paper(libs.paper.api)
     jarName = "noeasyplace-${project.version}"
 }
+
+dependencies {
+    implementation(libs.mcmsgdef)
+}
