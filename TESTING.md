@@ -40,7 +40,7 @@ Related code:
 
 ### CB-004: Item exemptions
 Description:
-`POWDER_SNOW` always passes. `LILY_PAD` passes over a water source (water, a waterlogged block, kelp, seagrass; judged by the fluid below) or over `ICE` / `FROSTED_ICE`; `FROGSPAWN` passes over a water source, the vanilla `mayPlaceOn` rules (Paper fires the event for these items with the placement position as the against block; see DP-001).
+`POWDER_SNOW` always passes. `LILY_PAD` passes over a water source (water, a waterlogged block, kelp, seagrass; judged by the fluid below) or over `ICE` / `FROSTED_ICE`; `FROGSPAWN` passes over a water source (the vanilla `mayPlaceOn` rules; Paper fires the event for these items with the placement position as the against block; see DP-001).
 Importance:
 Without them these items could not be placed at all.
 Related code:
@@ -55,6 +55,14 @@ Related code:
 - `src/main/java/net/okocraft/noeasyplace/PlayerListener.java`
 - `src/main/java/net/okocraft/noeasyplace/BreakHistory.java`
 
+### CB-006: Bedrock exemption and quit cleanup
+Description:
+Players whose UUID has most significant bits 0 (Floodgate) are never checked; `PlayerQuitEvent` removes the break record.
+Importance:
+Bedrock players cannot use easyplace mode.
+Related code:
+- `src/main/java/net/okocraft/noeasyplace/PlayerListener.java`
+
 ### CB-007: Localized message
 Description:
 The error message is a translatable message (English default in Java, Japanese in `languages/ja.properties`, administrator-editable copies in `plugins/NoEasyPlace/languages/`); the client's locale selects the language.
@@ -63,14 +71,6 @@ The message was hard-coded Japanese before.
 Related code:
 - `src/main/java/net/okocraft/noeasyplace/Messages.java`
 - `src/main/java/net/okocraft/noeasyplace/Main.java`
-
-### CB-006: Bedrock exemption and quit cleanup
-Description:
-Players whose UUID has most significant bits 0 (Floodgate) are never checked; `PlayerQuitEvent` removes the break record.
-Importance:
-Bedrock players cannot use easyplace mode.
-Related code:
-- `src/main/java/net/okocraft/noeasyplace/PlayerListener.java`
 
 ## Platform Dependency Points
 

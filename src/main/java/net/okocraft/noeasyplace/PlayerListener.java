@@ -5,6 +5,7 @@ import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
@@ -31,7 +32,8 @@ class PlayerListener implements Listener {
         broken.remove(event.getPlayer().getUniqueId());
     }
 
-    @EventHandler(ignoreCancelled = true)
+    // MONITOR: record only breaks that really happened, whatever priority another plugin cancels at.
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     private void onBlockBreak(@NotNull BlockBreakEvent event) {
         broken.put(
                 event.getPlayer().getUniqueId(),

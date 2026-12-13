@@ -15,7 +15,7 @@ import {
 // block in the water row next to the bot and uses the item on it.
 export default scenario({
   id: "BT-004",
-  title: "Lily pad and frogspawn on a valid support are not cancelled",
+  title: "Lily pad and frogspawn on every valid support are not cancelled",
   bots: [ALICE],
   async run(env, t) {
     const alice = env.bot("Alice");
