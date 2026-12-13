@@ -15,15 +15,14 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 class PlayerListener implements Listener {
 
-    /**
-     * How long after breaking a block the same player may place a block at that position.
-     * Counted in server ticks because a wall-clock window shorter than one tick (50 ms) only
-     * matched packets handled back to back.
-     */
-    private static final int BREAK_GRACE_TICKS = 30;
+    // The break and the placement packets of one client action arrive within a tick or two of each
+    // other; this only tolerates that. It is wall-clock time on purpose: the server tick counter is
+    // per region on Folia and cannot be read outside a ticking region.
+    private static final long BREAK_GRACE_NANOS = TimeUnit.MILLISECONDS.toNanos(30L);
 
     private final Map<UUID, BreakHistory> broken = new ConcurrentHashMap<>();
 
@@ -37,7 +36,7 @@ class PlayerListener implements Listener {
     private void onBlockBreak(@NotNull BlockBreakEvent event) {
         broken.put(
                 event.getPlayer().getUniqueId(),
-                new BreakHistory(event.getPlayer().getServer().getCurrentTick(), event.getBlock().getLocation())
+                new BreakHistory(System.nanoTime(), event.getBlock().getLocation())
         );
     }
 
@@ -75,7 +74,7 @@ class PlayerListener implements Listener {
         }
 
         BreakHistory bh = broken.get(event.getPlayer().getUniqueId());
-        if (bh != null && bh.checkLocation(event.getBlock().getLocation()) && event.getPlayer().getServer().getCurrentTick() - bh.tick < BREAK_GRACE_TICKS) {
+        if (bh != null && bh.checkLocation(event.getBlock().getLocation()) && System.nanoTime() - bh.nanoTime < BREAK_GRACE_NANOS) {
             return;
         }
 

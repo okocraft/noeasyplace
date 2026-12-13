@@ -9,11 +9,8 @@ import {
   countAt,
 } from "./support.ts";
 
-/** The grace after a break is 30 ticks (1.5 s at 20 TPS); a click this long after is well outside it (60 ticks). */
-const GRACE_EXPIRED_MS = 3_000;
-
-/** A click this long after the break (10 ticks) is inside the grace; a wall-clock window of 30 ms would have expired. */
-const WITHIN_GRACE_MS = 500;
+/** The grace after a break is 30 ms; a click this long after is far outside it and still within one test step. */
+const GRACE_EXPIRED_MS = 1_000;
 
 /** How long the bot gets to see the `/gamemode creative` it needs for an instant break. */
 const GAMEMODE_TIMEOUT_MS = 3_000;
@@ -30,8 +27,7 @@ export default scenario({
     const broken = at(-1, y, 1);
     const elsewhere = at(2, y, 0);
     const late = at(-2, y, 0);
-    const delayed = at(2, y, 1);
-    for (const p of [same, broken, late, delayed]) {
+    for (const p of [same, broken, late]) {
       await env.setBlock(p.x, p.y, p.z, "minecraft:dirt");
     }
     await env.hold("Alice", "stone", 1);
@@ -111,41 +107,9 @@ export default scenario({
       });
     });
 
-    await t.step("Alice breaks a block and clicks on it a few ticks later", async () => {
-      await env.act(() => alice.leftClickBlock(delayed.x, delayed.y, delayed.z));
-      await t.pause(
-        WITHIN_GRACE_MS,
-        "the click has to come several ticks after the break, inside the 30-tick grace",
-      );
-      await env.act(() => click(alice, delayed));
-      t.check({
-        key: "delayed",
-        title: "A click some ticks after the break replaces the broken block with the stone",
-        observed: {
-          stone: await countAt(env, "stone", delayed),
-          dirt: await countAt(env, "dirt", delayed),
-        },
-        expect: {
-          "the stone is there": (await countAt(env, "stone", delayed)) === 1,
-          "the dirt is gone": (await countAt(env, "dirt", delayed)) === 0,
-        },
-      });
-      await t.checkAbsent({
-        key: "delayed-no-message",
-        title: "Placing on the position broken some ticks ago sends no message",
-        control: "control",
-        window: {
-          ms: PLACE_WINDOW_MS,
-          reason: "the message would arrive within a tick of the click",
-        },
-        observe: () => ({ messages: alice.received().messages }),
-        expect: ({ messages }) => ({ "no message": messages.length === 0 }),
-      });
-    });
-
     await t.step("Alice breaks a block and clicks on it much later", async () => {
       await env.act(() => alice.leftClickBlock(late.x, late.y, late.z));
-      await t.pause(GRACE_EXPIRED_MS, "the 30-tick grace after the break has to be over");
+      await t.pause(GRACE_EXPIRED_MS, "the 30 ms grace after the break has to be over");
       await env.act(() => click(alice, late), { until: () => alice.messages.length > 0 });
       const seen = alice.received();
       t.check({

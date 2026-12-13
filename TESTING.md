@@ -6,7 +6,7 @@ These tests provide the in-game coverage needed before releasing NoEasyPlace. A 
 
 - A block placement whose clicked block is the placed block itself (the click an "easyplace mode" client mod sends) is cancelled, the block is not placed and the player gets the error message.
 - Normal placements and the vanilla placements that look the same to the plugin (replaceable targets, slab stacking, powder snow bucket, lily pad and frogspawn on every support vanilla accepts) are not cancelled.
-- A placement right after the player broke that block (within 30 ticks) is allowed; a placement elsewhere or long after, or after a break another plugin cancelled, is cancelled.
+- A placement right after the player broke that block (within the 30 ms window of one client action) is allowed; a placement elsewhere or long after, or after a break another plugin cancelled, is cancelled.
 - The error message is English or Japanese, following the client's language.
 - No NoEasyPlace-related runtime exceptions occur.
 
@@ -48,7 +48,7 @@ Related code:
 
 ### CB-005: Break-then-place grace
 Description:
-`BlockBreakEvent` records the position the player broke; a placement at the same position within 30 server ticks (`Server#getCurrentTick`) is allowed. Another position, a time after the window, or a break that another plugin cancelled (the handler ignores cancelled breaks) is cancelled.
+`BlockBreakEvent` records the position the player broke; a placement at the same position within 30 ms of wall-clock time (`System.nanoTime`) is allowed; that tolerates the break and place packets of one client action. Another position, a time after the window, or a break that another plugin cancelled (the handler ignores cancelled breaks) is cancelled.
 Importance:
 It lets the "replace" flow of some clients work.
 Related code:
@@ -102,7 +102,7 @@ Platform:
 Paper | Bukkit API
 
 Usage:
-The break record (with `Server#getCurrentTick`, a counter that is also valid from any region thread on Folia) is written on `BlockBreakEvent` (not when cancelled) and removed on `PlayerQuitEvent`.
+The break record (a `System.nanoTime` timestamp; no tick API is used, because the tick counter is per region on Folia) is written on `BlockBreakEvent` (not when cancelled) and removed on `PlayerQuitEvent`.
 
 Affected behaviors:
 - CB-005
@@ -261,24 +261,22 @@ Covers:
 ### BT-005: A placement right after the player broke that block is allowed
 
 Purpose:
-Verify the break-then-place grace (30 ticks) and its limits.
+Verify the break-then-place grace (30 ms) and its limits.
 
 Setup:
-1. Creative player A holding stone; dirt at five positions.
+1. Creative player A holding stone; dirt at three positions.
 
 Operation:
 1. A sends an easyplace click on untouched air (control).
 2. A sends a break and an easyplace click on the same position in one batch.
 3. A breaks one block and clicks on another position in one batch.
-4. A breaks a block, waits 0.5 seconds (10 ticks) and clicks on it.
-5. A breaks a block, waits 3 seconds (60 ticks) and clicks on it.
+4. A breaks a block, waits 1 second and clicks on it.
 
 Pass criteria:
 - Step 1 gives the message.
 - Step 2 replaces the dirt with stone and sends no message.
 - Step 3 breaks the dirt, gives the message, and places nothing at the other position.
-- Step 4 replaces the dirt with stone and sends no message (a wall-clock grace of 30 ms would already have expired).
-- Step 5 gives the message and places nothing (the time limit; this step alone does not show that the location is compared).
+- Step 4 gives the message and places nothing (the time limit; this step alone does not show that the location is compared).
 
 Covers:
 - CB-005
@@ -329,7 +327,7 @@ Covers:
 ## Not Automated
 
 - CB-006 Bedrock exemption: bots log in with name-based offline UUIDs, which never have most significant bits 0. Quit cleanup: its only effect is internal.
-- The exact 30-tick boundary (a tick lasts longer than 50 ms under load).
+- The exact 30 ms boundary (it depends on server scheduling). Step 2 of BT-005 relies on the break and the click, sent back to back by the bot, being handled within 30 ms.
 - Placement of lily pad or frogspawn over a block that is no valid support: vanilla refuses before any event, so no plugin behavior is involved.
 - Datapack-changed support tags and another plugin cancelling the placement first.
 - The real easyplace client mod: the raw placement packet stands in for its click.
