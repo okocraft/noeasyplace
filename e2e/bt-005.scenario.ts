@@ -9,7 +9,7 @@ import {
   countAt,
 } from "./support.ts";
 
-/** The grace after a break is 30 ms; a click this long after is far outside it and still within one test step. */
+/** The grace after a break is 30 ms; a click 1 s later is far outside it even on a slow runner. */
 const GRACE_EXPIRED_MS = 1_000;
 
 /** How long the bot gets to see the `/gamemode creative` it needs for an instant break. */
