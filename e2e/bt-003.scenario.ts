@@ -1,10 +1,18 @@
 import { scenario } from "@okocraft/paper-e2e";
-import { EASYPLACE_MESSAGE, FLOOR_Y, PLACE_WINDOW_MS, around, click, countAt } from "./support.ts";
+import {
+  ALICE,
+  EASYPLACE_MESSAGE,
+  FLOOR_Y,
+  PLACE_WINDOW_MS,
+  around,
+  click,
+  countAt,
+} from "./support.ts";
 
 export default scenario({
   id: "BT-003",
   title: "A powder snow bucket placement is not cancelled",
-  bots: ["Alice"],
+  bots: [ALICE],
   async run(env, t) {
     const alice = env.bot("Alice");
     const at = around(alice);

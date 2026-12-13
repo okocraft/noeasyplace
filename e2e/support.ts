@@ -1,16 +1,16 @@
 import type { E2eEnv, TestBot } from "@okocraft/paper-e2e";
 
-/** The plugin's answer to an easyplace click, exactly as it sends it. */
-export const EASYPLACE_MESSAGE = "easyplacemodeでのブロック設置は利用できません。";
+/** The plugin's answer to an easyplace click for an English client (`noeasyplace.error.easyplace-unavailable`). */
+export const EASYPLACE_MESSAGE = "Placing blocks with easyplace mode is not available.";
+
+/** The same message for a Japanese client (bundled `languages/ja.properties`). */
+export const EASYPLACE_MESSAGE_JA = "easyplacemodeでのブロック設置は利用できません。";
+
+/** The bot of most scenarios; the locale is explicit because the message language follows the client's locale. */
+export const ALICE = { username: "Alice", locale: "en_US" } as const;
 
 /** The server answers a placement click within a tick; a "nothing placed" check reads after this window. */
 export const PLACE_WINDOW_MS = 1_000;
-
-/** The window of every "no message" check: the message would arrive within a tick of the click. */
-export const NO_MESSAGE_WINDOW = {
-  ms: PLACE_WINDOW_MS,
-  reason: "the message would arrive within a tick of the click",
-};
 
 /** The y of the floor blocks (grass) in the flat test world; bots stand at {@link FLOOR_Y} + 1. */
 export const FLOOR_Y = -61;
