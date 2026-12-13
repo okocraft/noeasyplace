@@ -1,15 +1,5 @@
 import { scenario } from "@okocraft/paper-e2e";
-import {
-  EASYPLACE_MESSAGE,
-  FLOOR_Y,
-  PLACE_WINDOW_MS,
-  around,
-  clickTop,
-  countAt,
-  easyPlace,
-  hold,
-  ready,
-} from "./support.ts";
+import { EASYPLACE_MESSAGE, FLOOR_Y, PLACE_WINDOW_MS, around, click, countAt } from "./support.ts";
 
 export default scenario({
   id: "BT-002",
@@ -17,17 +7,16 @@ export default scenario({
   bots: ["Alice"],
   async run(env, t) {
     const alice = env.bot("Alice");
-    await ready(env, alice);
     const at = around(alice);
     const y = FLOOR_Y + 1;
     const grass = at(1, y, 0);
     const slab = at(-1, y, 0);
     await env.setBlock(grass.x, grass.y, grass.z, "minecraft:short_grass");
     await env.setBlock(slab.x, slab.y, slab.z, "minecraft:oak_slab[type=bottom]");
-    await hold(env, alice, "stone", 3);
+    await env.hold("Alice", "stone", 3);
 
     await t.step("Alice sends an easyplace click on air (control)", async () => {
-      await env.act(() => easyPlace(alice, at(0, y, -1)), {
+      await env.act(() => click(alice, at(0, y, -1)), {
         until: () => alice.messages.length > 0,
       });
       t.check({
@@ -39,7 +28,7 @@ export default scenario({
     });
 
     await t.step("Alice places a stone by clicking short grass", async () => {
-      await env.act(() => clickTop(alice, grass));
+      await env.act(() => click(alice, grass));
       t.check({
         key: "grass",
         title: "Clicking short grass replaces it with the stone",
@@ -66,8 +55,8 @@ export default scenario({
     });
 
     await t.step("Alice stacks a slab on a bottom slab", async () => {
-      await hold(env, alice, "oak_slab", 2);
-      await env.act(() => clickTop(alice, slab));
+      await env.hold("Alice", "oak_slab", 2);
+      await env.act(() => click(alice, slab));
       const state = alice.raw.blockAt(slab as never) as unknown as {
         getProperties(): Record<string, unknown>;
       } | null;

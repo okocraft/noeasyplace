@@ -1,15 +1,5 @@
 import { scenario } from "@okocraft/paper-e2e";
-import {
-  EASYPLACE_MESSAGE,
-  FLOOR_Y,
-  PLACE_WINDOW_MS,
-  around,
-  countAt,
-  hold,
-  ready,
-  sendBreak,
-  sendEasyPlace,
-} from "./support.ts";
+import { EASYPLACE_MESSAGE, FLOOR_Y, PLACE_WINDOW_MS, around, click, countAt } from "./support.ts";
 
 /** The plugin's grace after a break is 30 ms; this is far longer, so a click after it is out of the grace. */
 const GRACE_EXPIRED_MS = 1_500;
@@ -23,7 +13,6 @@ export default scenario({
   bots: ["Alice"],
   async run(env, t) {
     const alice = env.bot("Alice");
-    await ready(env, alice);
     const at = around(alice);
     const y = FLOOR_Y + 1;
     const same = at(1, y, 1);
@@ -33,12 +22,12 @@ export default scenario({
     for (const p of [same, broken, late]) {
       await env.setBlock(p.x, p.y, p.z, "minecraft:dirt");
     }
-    await hold(env, alice, "stone", 1);
-    env.server.command(`gamemode creative ${alice.username}`);
+    await env.hold("Alice", "stone", 1);
+    env.server.command(`minecraft:gamemode creative ${alice.username}`);
     await env.waitUntil(() => alice.raw.game.gameMode === "creative", GAMEMODE_TIMEOUT_MS);
 
     await t.step("Alice sends an easyplace click on untouched air (control)", async () => {
-      await env.act(() => sendEasyPlace(alice, at(0, y, -1)), {
+      await env.act(() => click(alice, at(0, y, -1)), {
         until: () => alice.messages.length > 0,
       });
       t.check({
@@ -54,8 +43,8 @@ export default scenario({
       "Alice breaks a block and clicks on the same position in the same packet batch",
       async () => {
         await env.act(() => {
-          sendBreak(alice, same);
-          sendEasyPlace(alice, same);
+          alice.leftClickBlock(same.x, same.y, same.z);
+          click(alice, same);
         });
         t.check({
           key: "same-spot",
@@ -86,8 +75,8 @@ export default scenario({
     await t.step("Alice breaks one block and clicks on another position", async () => {
       await env.act(
         () => {
-          sendBreak(alice, broken);
-          sendEasyPlace(alice, elsewhere);
+          alice.leftClickBlock(broken.x, broken.y, broken.z);
+          click(alice, elsewhere);
         },
         { until: () => alice.messages.length > 0 },
       );
@@ -111,9 +100,9 @@ export default scenario({
     });
 
     await t.step("Alice breaks a block and clicks on it much later", async () => {
-      await env.act(() => sendBreak(alice, late));
+      await env.act(() => alice.leftClickBlock(late.x, late.y, late.z));
       await t.pause(GRACE_EXPIRED_MS, "the 30 ms grace after the break has to be over");
-      await env.act(() => sendEasyPlace(alice, late), { until: () => alice.messages.length > 0 });
+      await env.act(() => click(alice, late), { until: () => alice.messages.length > 0 });
       const seen = alice.received();
       t.check({
         key: "expired",

@@ -1,15 +1,5 @@
 import { scenario } from "@okocraft/paper-e2e";
-import {
-  EASYPLACE_MESSAGE,
-  FLOOR_Y,
-  PLACE_WINDOW_MS,
-  around,
-  clickTop,
-  easyPlace,
-  heldCount,
-  hold,
-  ready,
-} from "./support.ts";
+import { EASYPLACE_MESSAGE, FLOOR_Y, PLACE_WINDOW_MS, around, click } from "./support.ts";
 
 const STONES = 10;
 
@@ -19,14 +9,13 @@ export default scenario({
   bots: ["Alice"],
   async run(env, t) {
     const alice = env.bot("Alice");
-    await ready(env, alice);
     const at = around(alice);
     const normal = at(1, FLOOR_Y + 1, 0);
     const easy = at(-1, FLOOR_Y + 1, 0);
-    await hold(env, alice, "stone", STONES);
+    await env.hold("Alice", "stone", STONES);
 
     await t.step("Alice places a stone against the floor (control)", async () => {
-      await env.act(() => clickTop(alice, at(1, FLOOR_Y, 0)));
+      await env.act(() => click(alice, at(1, FLOOR_Y, 0)));
       const seen = alice.received();
       t.check({
         key: "normal",
@@ -38,7 +27,7 @@ export default scenario({
             [normal.x, normal.y, normal.z],
           ),
           messages: seen.messages,
-          held: heldCount(alice),
+          held: alice.heldItem?.count ?? 0,
         },
         expect: {
           "the stone was placed":
@@ -47,13 +36,13 @@ export default scenario({
               [normal.x, normal.y, normal.z],
               [normal.x, normal.y, normal.z],
             )) === 1,
-          "one stone was used": heldCount(alice) === STONES - 1,
+          "one stone was used": (alice.heldItem?.count ?? 0) === STONES - 1,
         },
       });
     });
 
     await t.step("Alice sends an easyplace click on air", async () => {
-      await env.act(() => easyPlace(alice, easy), { until: () => alice.messages.length > 0 });
+      await env.act(() => click(alice, easy), { until: () => alice.messages.length > 0 });
       const seen = alice.received();
       t.check({
         key: "easy-message",
@@ -71,7 +60,7 @@ export default scenario({
         window: { ms: PLACE_WINDOW_MS, reason: "the server answers a click within a tick" },
         observe: async () => ({
           placed: await env.count("stone", [easy.x, easy.y, easy.z], [easy.x, easy.y, easy.z]),
-          held: heldCount(alice),
+          held: alice.heldItem?.count ?? 0,
         }),
         expect: (o) => ({
           "no block was placed": o.placed === 0,
@@ -83,7 +72,7 @@ export default scenario({
     await t.step(
       "Alice places a stone normally where the easyplace click was refused",
       async () => {
-        await env.act(() => clickTop(alice, at(-1, FLOOR_Y, 0)));
+        await env.act(() => click(alice, at(-1, FLOOR_Y, 0)));
         t.check({
           key: "normal-at-target",
           title:

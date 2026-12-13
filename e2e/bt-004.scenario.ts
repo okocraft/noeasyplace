@@ -4,10 +4,8 @@ import {
   FLOOR_Y,
   PLACE_WINDOW_MS,
   around,
+  click,
   countAt,
-  easyPlace,
-  hold,
-  ready,
   useOnWater,
 } from "./support.ts";
 
@@ -17,12 +15,11 @@ export default scenario({
   bots: ["Alice"],
   async run(env, t) {
     const alice = env.bot("Alice");
-    await ready(env, alice);
     const at = around(alice);
     const y = FLOOR_Y + 1;
 
-    await hold(env, alice, "stone", 1);
-    await env.act(() => easyPlace(alice, at(0, y, -1)), { until: () => alice.messages.length > 0 });
+    await env.hold("Alice", "stone", 1);
+    await env.act(() => click(alice, at(0, y, -1)), { until: () => alice.messages.length > 0 });
     t.check({
       key: "control",
       title: "The message channel works: an easyplace click is answered with the message",
@@ -34,7 +31,7 @@ export default scenario({
       const support = at(-2, FLOOR_Y, 1);
       const above = at(-2, y, 1);
       await env.setBlock(support.x, support.y, support.z, "minecraft:water");
-      await hold(env, alice, "lily_pad", 1);
+      await env.hold("Alice", "lily_pad", 1);
       await env.act(() => useOnWater(alice, support));
       t.check({
         key: "lily-water",
@@ -59,7 +56,7 @@ export default scenario({
       const support = at(-1, FLOOR_Y, 1);
       const above = at(-1, y, 1);
       await env.setBlock(support.x, support.y, support.z, "minecraft:ice");
-      await hold(env, alice, "lily_pad", 1);
+      await env.hold("Alice", "lily_pad", 1);
       await env.act(() => useOnWater(alice, support));
       t.check({
         key: "lily-ice",
@@ -89,7 +86,7 @@ export default scenario({
         support.z,
         "minecraft:oak_slab[type=top,waterlogged=true]",
       );
-      await hold(env, alice, "lily_pad", 1);
+      await env.hold("Alice", "lily_pad", 1);
       await env.act(() => useOnWater(alice, support));
       t.check({
         key: "lily-waterlogged",
@@ -114,7 +111,7 @@ export default scenario({
       const support = at(2, FLOOR_Y, 1);
       const above = at(2, y, 1);
       await env.setBlock(support.x, support.y, support.z, "minecraft:water");
-      await hold(env, alice, "frogspawn", 1);
+      await env.hold("Alice", "frogspawn", 1);
       await env.act(() => useOnWater(alice, support));
       t.check({
         key: "frogspawn-water",
